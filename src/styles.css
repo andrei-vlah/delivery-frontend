@@ -1,0 +1,281 @@
+@import "tailwindcss";
+@theme {
+  --font-sans: "Inter Variable", sans-serif;
+  --color-primary: #2161ea;
+  --color-primary-foreground: white;
+  --color-destructive: #c9263d;
+  --color-background: white;
+  --color-accent: #edf3ff;
+  --color-ring: #3b82f6;
+}
+@layer base {
+  * {
+    border-color: #e1e7f0;
+  }
+  body {
+    background: #f5f7fb;
+    color: #13203a;
+    font-size: 14px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 650;
+  }
+  p,
+  dt {
+    color: #61708a;
+  }
+  dd {
+    font-weight: 500;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  button,
+  select {
+    cursor: pointer;
+  }
+  label {
+    font-weight: 550;
+    color: #24334c;
+    display: block;
+  }
+  input,
+  select,
+  textarea {
+    display: block;
+    margin-top: 7px;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid #cfd8e5;
+    border-radius: 8px;
+    padding: 10px 12px;
+    background: white;
+    font-weight: 400;
+    box-shadow: 0 1px 2px #1b335109;
+  }
+  input::placeholder {
+    color: #8996ab;
+  }
+  :focus-visible {
+    outline: 3px solid #83afff;
+    outline-offset: 2px;
+  }
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: 3px solid #dfebff;
+    border-color: #3977ff;
+  }
+  table {
+    width: 100%;
+    white-space: nowrap;
+    text-align: left;
+  }
+  th,
+  td {
+    padding: 16px;
+    border-bottom: 1px solid #edf0f6;
+  }
+  th {
+    background: #f9fafc;
+    font-size: 13px;
+    color: #526078;
+    font-weight: 600;
+  }
+  tbody tr:hover {
+    background: #f7faff;
+  }
+  dialog,
+  .panel {
+    background: white;
+    padding: 24px;
+    border: 1px solid #e3e8f1;
+    border-radius: 14px;
+    box-shadow: 0 2px 5px #13203a05;
+  }
+  dialog {
+    margin: auto;
+    width: min(420px, 94vw);
+  }
+  dialog::backdrop {
+    background: #07163080;
+  }
+}
+[role="alert"],
+.success {
+  padding: 13px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  color: #ae2037;
+  background: #fff1f3;
+}
+.success {
+  display: flex;
+  justify-content: space-between;
+  color: #087449;
+  background: #dff9ef;
+}
+.login {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  min-height: 100dvh;
+  background: white;
+}
+.art {
+  background:
+    radial-gradient(ellipse at 48% 52%, #193d78, transparent 66%), #0b1c39;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(32px, 4vw, 76px);
+  overflow: hidden;
+}
+.art img {
+  width: 123%;
+  max-width: none;
+  margin-left: -11%;
+  max-height: 68vh;
+}
+.caption {
+  font-size: 14px;
+  color: #b2c6e6;
+  letter-spacing: 0.015em;
+}
+.field {
+  position: relative;
+  margin-top: 9px;
+}
+.field input {
+  height: 49px;
+  padding: 0 46px;
+  font-size: 15px;
+}
+.field svg {
+  width: 19px;
+  color: #718099;
+}
+.field > svg,
+.field button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 16px;
+}
+.field button {
+  left: auto;
+  right: 15px;
+}
+.shell {
+  display: grid;
+  grid-template-columns: 225px 1fr;
+  min-height: 100dvh;
+}
+aside {
+  background: #0c1c36;
+  color: white;
+  padding: 26px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 42px;
+}
+aside > div {
+  padding: 0 12px;
+}
+nav a,
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  color: #ccd7ed;
+  font-weight: 500;
+}
+aside nav svg,
+.account svg {
+  width: 19px;
+}
+nav a {
+  border-radius: 8px;
+  margin-bottom: 5px;
+}
+nav a:hover {
+  background: #ffffff0e;
+}
+nav .active {
+  background: #215ce0;
+  color: white;
+}
+.account {
+  margin-top: auto;
+  border-top: 1px solid #ffffff22;
+  justify-content: space-between;
+}
+.badge {
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+.CREATED {
+  background: #edf1f7;
+  color: #445673;
+}
+.CONFIRMED {
+  background: #e1edff;
+  color: #194fc0;
+}
+.IN_DELIVERY {
+  background: #fff0cf;
+  color: #934d00;
+}
+.DELIVERED {
+  background: #d8f9ed;
+  color: #006542;
+}
+.CANCELLED {
+  background: #ffe4ea;
+  color: #b12039;
+}
+@media (max-width: 800px) {
+  .login,
+  .shell {
+    grid-template-columns: 100%;
+    grid-template-rows: auto 1fr;
+  }
+  .art {
+    padding: 22px 24px;
+  }
+  .art img,
+  .caption {
+    display: none;
+  }
+  aside {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 14px;
+    padding: 14px;
+  }
+  nav {
+    grid-row: 2;
+    grid-column: span 2;
+    display: flex;
+  }
+  nav a {
+    padding: 9px 13px;
+    margin: 0;
+  }
+  .account {
+    border: none;
+    max-width: 40vw;
+    padding: 8px;
+  }
+}

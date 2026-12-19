@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 510">
+<defs>
+<linearGradient id="ground" x2="1" y2="1"><stop stop-color="#244f91"/><stop offset="1" stop-color="#112e5d"/></linearGradient>
+<linearGradient id="pin" x2=".8" y2="1"><stop stop-color="#70dfff"/><stop offset=".55" stop-color="#398aff"/><stop offset="1" stop-color="#2155ed"/></linearGradient>
+<pattern width="92" height="52" id="grid" patternUnits="userSpaceOnUse"><path d="M0 26 46 0 92 26 46 52Z" fill="none" stroke="#6599ff" opacity=".18"/></pattern>
+<g id="box" stroke-linejoin="round">
+<path fill="#7ca8ff" d="M0 0-62-35v-71L0-71Z"/><path fill="#396dea" d="M0 0 62-35v-71L0-71Z"/>
+<path fill="#cadaff" d="M0-141 62-106 0-71-62-106Z"/>
+<path fill="#588dfa" d="m-40-118 62 35 17-10-62-35Z"/><path fill="#204ac0" d="M22-83v27l17-10v-27Z"/>
+<path fill="#edf5ff" d="M-49-62l26 15v20l-26-15Z"/><path stroke="#3663be" stroke-width="3" d="m-45-54 16 9m-16-3 10 6"/>
+</g>
+<g id="marker"><ellipse rx="35" ry="17" fill="#4188ff" opacity=".28"/><ellipse rx="22" ry="10" stroke="#73dfff" fill="none"/><path fill="url(#pin)" d="M0 0C-8-13-45-49-45-79A45 45 0 0 1 45-79C45-49 8-13 0 0"/><circle cy="-79" r="18" fill="white"/></g>
+</defs>
+<path fill="url(#grid)" d="M0 130 264 0h131l245 133v239L385 510H240L0 379Z"/>
+<g stroke="#4477cd" stroke-linejoin="round"><path fill="#102859" d="M37 295v15l278 158 288-162v-15L315 449Z"/>
+<path fill="url(#ground)" d="m37 295 288-162 278 158-288 162Z"/></g>
+<path stroke="#3965a8" stroke-width="12" fill="none" d="m118 250 279 157M230 186l278 158M110 336l288-162M245 413l288-162"/>
+<path fill="none" stroke="#85e5ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 10" d="m146 277 139 79q12 7 25 0l72-41q12-7 0-14l-79-45q-12-7 0-14l64-36q12-7 25 0l84 47"/>
+<use href="#marker" transform="translate(146 277) scale(.72)"/>
+<use href="#marker" x="476" y="253"/>
+<use href="#box" transform="translate(274 223) scale(1.12)"/>
+<use href="#box" transform="translate(344 261) scale(.74)"/>
+<use href="#box" transform="translate(232 273) scale(.64)"/>
+<g fill="#91d7ff"><circle cx="112" cy="122" r="4"/><circle cx="545" cy="332" r="3"/><circle cx="380" cy="77" r="3"/><path d="m415 119 3 9 9 3-9 3-3 9-3-9-9-3 9-3ZM167 368l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></g>
+</svg>
