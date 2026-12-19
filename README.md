@@ -10,5 +10,11 @@ Use Node.js 22.12+ and npm.
 
 Run `npm run typecheck` and `npm run build` to verify changes.
 
-For Cloudflare Pages, connect GitHub branch `main`, use `npm run build`
-and publish `dist`. The included `_redirects` file routes deep links to React Router.
+## Cloudflare Workers Static Assets
+
+Workers Builds runs `npm run build` and then `npx wrangler deploy` on pushes
+to `main`. The SPA fallback in `wrangler.jsonc` serves `dist/index.html`
+for direct visits and refreshes on React Router routes.
+
+After building locally, run `npx wrangler deploy --dry-run` to verify the
+configuration without publishing.
