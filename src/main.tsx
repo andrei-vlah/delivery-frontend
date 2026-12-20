@@ -23,7 +23,10 @@ import { Brand, Notice } from "./common";
 import { Button } from "./ui/button";
 import Orders from "./Orders";
 import { Create, Details } from "./Order";
-import "@fontsource-variable/inter";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./styles.css";
 
 type Session = { token: string; expires: number; username: string };
@@ -69,15 +72,13 @@ function Login({
       </section>
       <section className="flex items-center justify-center px-6 py-12">
         <form
-          className="grid w-full max-w-[390px] gap-6"
+          className="grid w-full max-w-sm gap-6"
           onSubmit={submit}
           noValidate
         >
           <header className="mb-2">
-            <h1 className="text-[34px]">Sign in</h1>
-            <p className="mt-2 text-base">
-              Enter your credentials to access your dashboard.
-            </p>
+            <h1 className="text-4xl">Sign in</h1>
+            <p className="mt-2 text-base">Access your delivery orders</p>
           </header>
           <div>
             <label htmlFor="username">Username</label>
@@ -184,32 +185,41 @@ function App() {
   return (
     <div className="shell">
       <aside>
-        <Brand />
-        <nav>
-          <NavLink data-testid="nav-orders" to="/orders" end>
-            <ClipboardList />
-            Orders
-          </NavLink>
-          <NavLink data-testid="nav-create" to="/orders/new">
-            <CirclePlus />
-            Create order
-          </NavLink>
-        </nav>
-        <div className="account">
-          <span data-testid="signed-in-user" className="truncate">
-            {session.username}
-          </span>
-          <button
-            aria-label="Log out"
-            title="Log out"
-            data-testid="logout"
-            onClick={() => change(null)}
-          >
-            <LogOut />
-          </button>
+        <div className="bar">
+          <Brand />
+          <nav>
+            <NavLink
+              data-testid="nav-orders"
+              to="/orders"
+              end
+              className={({ isActive }) =>
+                isActive || /^\/orders\/\d+$/.test(loc.pathname) ? "active" : ""
+              }
+            >
+              <ClipboardList />
+              Orders
+            </NavLink>
+            <NavLink data-testid="nav-create" to="/orders/new">
+              <CirclePlus />
+              Create order
+            </NavLink>
+          </nav>
+          <div className="account">
+            <span data-testid="signed-in-user" className="truncate">
+              {session.username}
+            </span>
+            <button
+              aria-label="Log out"
+              title="Log out"
+              data-testid="logout"
+              onClick={() => change(null)}
+            >
+              <LogOut />
+            </button>
+          </div>
         </div>
       </aside>
-      <main className="min-w-0 p-4 md:p-9">
+      <main className="workspace">
         <Routes>
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/new" element={<Create />} />

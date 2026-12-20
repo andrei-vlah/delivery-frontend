@@ -1,6 +1,6 @@
-﻿import { useRef, useState, type FormEvent } from "react";
+﻿import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import {
   api,
   date,
@@ -27,14 +27,62 @@ function Back() {
     </Link>
   );
 }
-const fields = {
+const customer = {
   customerName: "Customer name",
   customerPhone: "Phone number",
+};
+const route = {
   pickupAddress: "Pickup address",
   deliveryAddress: "Delivery address",
 };
+const fields = { ...customer, ...route };
+const normalizeAddress = (value: string) =>
+  value.trim().replace(/\s+/g, " ").toLowerCase();
+const sameAddress = "Delivery address must differ from pickup address.";
+const entryGroups = [
+  { title: "Customer", items: customer, layout: "pair" },
+  { title: "Delivery route", items: route, layout: "route" },
+];
+const detailGroups = [
+  ...entryGroups,
+  {
+    title: "Order information",
+    layout: "pair",
+    items: { description: "Description", amount: "Amount" },
+  },
+  {
+    title: "Activity",
+    layout: "pair",
+    items: {
+      id: "Order ID",
+      createdBy: "Created by",
+      createdAt: "Created (UTC)",
+      updatedAt: "Updated (UTC)",
+    },
+  },
+];
 const kebab = (s: string) => s.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase());
 export function Create() {
+  const [errors, showErrors] = useState<Record<string, string>>({});
+  function validation(key: string) {
+    return {
+      "aria-invalid": !!errors[key],
+      "aria-describedby": errors[key] ? key + "-error" : undefined,
+    };
+  }
+  function hint(key: string) {
+    return (
+      errors[key] && (
+        <span
+          className="hint"
+          id={key + "-error"}
+          data-testid={kebab(key) + "-error"}
+        >
+          {errors[key]}
+        </span>
+      )
+    );
+  }
   const navigate = useNavigate(),
     [error, set] = useState(""),
     [busy, wait] = useState(false);
@@ -44,18 +92,33 @@ export function Create() {
     new FormData(e.currentTarget).forEach(
       (v, k) => (values[k] = String(v).trim()),
     );
+    const problems: Record<string, string> = {};
     for (const [key, label] of Object.entries(fields))
-      if (!values[key]) return set(label + " is required.");
-    if (!phone.test(values.customerPhone))
-      return set(
-        "Enter + followed by 8–15 digits, starting with a nonzero digit.",
-      );
-    if (!/^\d+(\.\d{1,2})?$/.test(values.amount))
-      return set("Enter a nonnegative amount with up to two decimal places.");
+      if (!values[key]) problems[key] = label + " is required.";
+    if (
+      values.deliveryAddress &&
+      normalizeAddress(values.deliveryAddress) ===
+        normalizeAddress(values.pickupAddress)
+    )
+      problems.deliveryAddress = sameAddress;
+    if (values.customerPhone && !phone.test(values.customerPhone))
+      problems.customerPhone =
+        "Enter + followed by 8\u201315 digits, starting with a nonzero digit.";
     const [whole, fraction = ""] = values.amount.split(".");
     const amount = Number(whole + fraction.padEnd(2, "0"));
-    if (!Number.isSafeInteger(amount))
-      return set("Maximum amount is 90,071,992,547,409.91.");
+    if (!/^\d+(\.\d{1,2})?$/.test(values.amount))
+      problems.amount =
+        "Enter a nonnegative amount with up to two decimal places.";
+    else if (!Number.isSafeInteger(amount))
+      problems.amount = "Maximum amount is 90,071,992,547,409.91.";
+    showErrors(problems);
+    const first = Object.keys(problems)[0];
+    if (first) {
+      set("Check the highlighted fields");
+      const field = e.currentTarget.elements.namedItem(first);
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     if (!values.description) delete values.description;
     wait(true);
     set("");
@@ -72,47 +135,88 @@ export function Create() {
     }
   }
   return (
-    <div className="max-w-4xl">
+    <div className="sheet">
       <Back />
       <h1>Create order</h1>
       <form
         noValidate
         onSubmit={submit}
-        className="panel grid gap-5 sm:grid-cols-2 mt-6"
+        className="panel entry mt-5"
+        onInput={(e) => {
+          const field = e.target;
+          if (
+            field instanceof HTMLInputElement &&
+            (errors[field.name] ||
+              (field.name === "pickupAddress" &&
+                errors.deliveryAddress === sameAddress))
+          ) {
+            const remaining = { ...errors };
+            delete remaining[field.name];
+            if (field.name in route && errors.deliveryAddress === sameAddress) {
+              const data = new FormData(e.currentTarget);
+              if (
+                normalizeAddress(String(data.get("pickupAddress"))) ===
+                normalizeAddress(String(data.get("deliveryAddress")))
+              )
+                return;
+              delete remaining.deliveryAddress;
+            }
+            showErrors(remaining);
+            if (!Object.keys(remaining).length) set("");
+          }
+        }}
       >
-        {Object.entries(fields).map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <input
-              name={key}
-              data-testid={kebab(key)}
-              required
-              type={key === "customerPhone" ? "tel" : "text"}
-              placeholder={key === "customerPhone" ? "+37312345678" : undefined}
-            />
-          </label>
+        {entryGroups.map(({ title, items, layout }) => (
+          <fieldset key={title}>
+            <legend>{title}</legend>
+            <div className={layout}>
+              {Object.entries(items).map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <input
+                    name={key}
+                    {...validation(key)}
+                    data-testid={kebab(key)}
+                    required
+                    type={key === "customerPhone" ? "tel" : "text"}
+                    placeholder={
+                      key === "customerPhone" ? "+37312345678" : undefined
+                    }
+                  />
+                  {hint(key)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         ))}
-        <label>
-          Amount
-          <input
-            name="amount"
-            data-testid="amount"
-            required
-            inputMode="decimal"
-            placeholder="0.00"
-          />
-        </label>
-        <label>
-          Currency
-          <select name="currency" data-testid="currency">
-            {["MDL", "EUR", "USD"].map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label className="col-span-full">
+        <fieldset>
+          <legend>Payment</legend>
+          <div className="pair">
+            <label>
+              Amount
+              <input
+                name="amount"
+                {...validation("amount")}
+                data-testid="amount"
+                required
+                inputMode="decimal"
+                placeholder="0.00"
+              />
+              {hint("amount")}
+            </label>
+            <label>
+              Currency
+              <select name="currency" data-testid="currency">
+                {["MDL", "EUR", "USD"].map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </fieldset>
+        <label className="notes">
           Description (optional)
-          <textarea name="description" rows={4} data-testid="description" />
+          <textarea name="description" rows={2} data-testid="description" />
         </label>
         <div className="col-span-full">
           <Notice error={error} />
@@ -129,6 +233,46 @@ const next: Partial<Record<Status, Status>> = {
   CONFIRMED: "IN_DELIVERY",
   IN_DELIVERY: "DELIVERED",
 };
+const stages: Status[] = ["CREATED", "CONFIRMED", "IN_DELIVERY", "DELIVERED"];
+function Progress({ status }: { status: Status }) {
+  if (status === "CANCELLED")
+    return (
+      <p className="mt-4" data-testid="progress-cancelled">
+        Delivery cancelled
+      </p>
+    );
+  const current = status === "DELIVERED" ? stages.length : stages.indexOf(status);
+  return (
+    <ol
+      className="progress"
+      aria-label="Delivery progress"
+      data-testid="delivery-progress"
+    >
+      {stages.map((stage, index) => {
+        const state =
+          index < current
+            ? "completed"
+            : index === current
+              ? "current"
+              : "upcoming";
+        return (
+          <li
+            key={stage}
+            data-state={state}
+            aria-current={index === current ? "step" : undefined}
+            data-testid={"progress-" + stage.toLowerCase().replaceAll("_", "-")}
+          >
+            <span aria-hidden="true">
+              {state === "completed" ? <Check size={16} /> : index + 1}
+            </span>
+            {states[stage]}
+            <span className="sr-only">, {state}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 export function Details() {
   const { id } = useParams(),
     loc = useLocation(),
@@ -142,8 +286,15 @@ export function Details() {
     [success, notify] = useState(
       loc.state?.created ? "Order created successfully." : "",
     );
-  function ask(s: Status) {
+  useEffect(() => {
     if (loc.state?.created) navigate(loc.pathname, { replace: true });
+  }, [loc.state, loc.pathname, navigate]);
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => notify(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
+  function ask(s: Status) {
     choose(s);
     set("");
     notify("");
@@ -165,8 +316,14 @@ export function Details() {
   }
   const advance = o && next[o.status];
   const cancel = target === "CANCELLED";
+  const actions: Partial<Record<Status, string>> = {
+    CONFIRMED: "Confirm order",
+    IN_DELIVERY: "Start delivery",
+    DELIVERED: "Mark as delivered",
+    CANCELLED: "Cancel order",
+  };
   return (
-    <div className="max-w-4xl">
+    <div className="sheet">
       <Back />
       {success && (
         <div className="success" role="status" data-testid="order-success">
@@ -174,10 +331,7 @@ export function Details() {
           <button
             data-testid="dismiss-success"
             aria-label="Dismiss"
-            onClick={() => {
-              notify("");
-              if (loc.state?.created) navigate(loc.pathname, { replace: true });
-            }}
+            onClick={() => notify("")}
           >
             ×
           </button>
@@ -192,32 +346,36 @@ export function Details() {
             <h1 data-testid="order-number">{o.orderNumber}</h1>
             <Badge id="order-status" status={o.status} />
           </header>
-          <dl className="panel my-6 grid gap-6 sm:grid-cols-2">
-            {Object.entries({
-              ...fields,
-              description: "Description",
-              amount: "Amount",
-              id: "Order ID",
-              createdBy: "Created by",
-              createdAt: "Created (UTC)",
-              updatedAt: "Updated (UTC)",
-            }).map(([key, label]) => (
-              <div key={key}>
-                <dt>{label}</dt>
-                <dd data-testid={"order-" + kebab(key)}>
-                  {key === "amount"
-                    ? money(o)
-                    : key === "createdAt" || key === "updatedAt"
-                      ? date(o[key])
-                      : (o[key as keyof Order] ?? "—")}
-                </dd>
-              </div>
+          <Progress status={o.status} />
+          <div className="panel record">
+            {detailGroups.map(({ title, items, layout }) => (
+              <section key={title}>
+                <h2>{title}</h2>
+                <dl className={layout}>
+                  {Object.entries(items)
+
+                    .map(([key, label]) => (
+                      <div key={key}>
+                        <dt>{label}</dt>
+                        <dd data-testid={"order-" + kebab(key)}>
+                          {key === "createdBy"
+                            ? (o.createdByUsername ?? o.createdBy)
+                            : key === "amount"
+                              ? money(o)
+                              : key === "createdAt" || key === "updatedAt"
+                                ? date(o[key])
+                                : (o[key as keyof Order] ?? "—")}
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              </section>
             ))}
-          </dl>
+          </div>
           {advance && (
             <div className="flex gap-3 flex-wrap">
               <Button data-testid="advance-status" onClick={() => ask(advance)}>
-                Mark as {states[advance].toLowerCase()}
+                {actions[advance]}
               </Button>
               <Button
                 variant="outline"
@@ -232,26 +390,28 @@ export function Details() {
           <dialog
             ref={dialog}
             aria-labelledby="dialog-title"
+            aria-describedby="transition"
             data-testid="status-dialog"
             onCancel={(e) => {
               if (busy) e.preventDefault();
             }}
           >
-            <h2 id="dialog-title">
-              {cancel ? "Cancel order?" : "Change order status?"}
-            </h2>
-            <p className="my-5">
-              Change {o.orderNumber} from {states[o.status]} to {states[target]}
-              ? This cannot be undone.
-            </p>
-            <div className="flex gap-3">
+            <h2 id="dialog-title">{actions[target]}?</h2>
+            <div id="transition">
+              <p className="identifier">{o.orderNumber}</p>
+              <p>
+                {states[o.status]} &rarr; {states[target]}
+              </p>
+              <p>This cannot be undone.</p>
+            </div>
+            <div className="decisions">
               <Button
                 disabled={busy}
                 variant="outline"
                 data-testid="dismiss-status"
                 onClick={() => dialog.current?.close()}
               >
-                Go back
+                {cancel ? "Keep order" : "Go back"}
               </Button>
               <Button
                 disabled={busy}
@@ -263,7 +423,7 @@ export function Details() {
                   ? "Saving…"
                   : cancel
                     ? "Confirm cancellation"
-                    : "Confirm change"}
+                    : actions[target]}
               </Button>
             </div>
           </dialog>

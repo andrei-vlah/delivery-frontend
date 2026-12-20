@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   Plus,
+  SlidersHorizontal,
   Search,
   RotateCcw,
   ChevronLeft,
@@ -30,6 +31,8 @@ const fields = {
 };
 const kebab = (s: string) => s.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase());
 export default function Orders() {
+  const toggle = useRef<HTMLButtonElement>(null);
+  const [expanded, expand] = useState(false);
   const [params, set] = useSearchParams(),
     [error, warn] = useState("");
   const sort = params.get("sortBy") || "createdAt",
@@ -71,10 +74,12 @@ export default function Orders() {
     next.delete("page");
     warn("");
     set(next);
+    if (expanded) toggle.current?.focus();
+    expand(false);
   }
   return (
     <>
-      <header className="flex justify-between items-center mb-6">
+      <header className="flex justify-between items-center mb-4">
         <h1>Orders</h1>
         <Button asChild>
           <Link data-testid="create-order" to="/orders/new">
@@ -83,8 +88,21 @@ export default function Orders() {
           </Link>
         </Button>
       </header>
+      <Button
+        variant="outline"
+        ref={toggle}
+        className="filter-toggle"
+        aria-expanded={expanded}
+        aria-controls="filters"
+        onClick={() => expand(!expanded)}
+      >
+        <SlidersHorizontal /> Filters{" "}
+        {Object.keys({ ...fields, status: "" }).filter((k) => params.has(k))
+          .length || ""}
+      </Button>
       <form
-        className="panel grid gap-4 sm:grid-cols-2 xl:grid-cols-3 mb-5"
+        id="filters"
+        className={"panel filters" + (expanded ? " expanded" : "")}
         key={params.toString()}
         onSubmit={filter}
       >
@@ -121,7 +139,7 @@ export default function Orders() {
             ))}
           </select>
         </label>
-        <div className="col-span-full">
+        <div className="filter-actions">
           <Notice error={error} />
           <div className="flex gap-2 justify-end">
             <Button
@@ -135,9 +153,9 @@ export default function Orders() {
               }}
             >
               <RotateCcw />
-              Reset filters
+              Reset
             </Button>
-            <Button data-testid="apply-filters">
+            <Button variant="outline" data-testid="apply-filters">
               <Search />
               Search
             </Button>
@@ -149,15 +167,16 @@ export default function Orders() {
           <Feedback error={failure} retry={retry} />
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table>
-                <thead>
-                  <tr>
+            <div className="manifest">
+              <table role="table" aria-label="Orders">
+                <thead role="rowgroup">
+                  <tr role="row">
                     {Object.entries(columns).map(([key, label]) => {
                       const Icon =
                         sort !== key ? ArrowUpDown : asc ? ArrowUp : ArrowDown;
                       return (
                         <th
+                          role="columnheader"
                           key={key}
                           aria-sort={
                             sort !== key
@@ -169,6 +188,7 @@ export default function Orders() {
                         >
                           <button
                             className="flex gap-1 items-center"
+                            aria-label={"Sort by " + label}
                             data-testid={"sort-" + kebab(key)}
                             onClick={() =>
                               patch({
@@ -185,12 +205,12 @@ export default function Orders() {
                     })}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {data.data.map((o) => (
-                    <tr key={o.id} data-testid={"order-row-" + o.id}>
-                      <td>
+                    <tr role="row" key={o.id} data-testid={"order-row-" + o.id}>
+                      <td role="cell">
                         <Link
-                          className="text-primary font-semibold"
+                          className="identifier"
                           data-testid={"order-link-" + o.id}
                           state={{ back: "/orders?" + params }}
                           to={"/orders/" + o.id}
@@ -198,13 +218,19 @@ export default function Orders() {
                           {o.orderNumber}
                         </Link>
                       </td>
-                      <td data-testid={"customer-" + o.id}>{o.customerName}</td>
-                      <td data-testid={"phone-" + o.id}>{o.customerPhone}</td>
-                      <td>
+                      <td role="cell" data-testid={"customer-" + o.id}>
+                        {o.customerName}
+                      </td>
+                      <td role="cell" data-testid={"phone-" + o.id}>
+                        {o.customerPhone}
+                      </td>
+                      <td role="cell">
                         <Badge id={"status-" + o.id} status={o.status} />
                       </td>
-                      <td data-testid={"amount-" + o.id}>{money(o)}</td>
-                      <td data-testid={"created-" + o.id}>
+                      <td role="cell" data-testid={"amount-" + o.id}>
+                        {money(o)}
+                      </td>
+                      <td role="cell" data-testid={"created-" + o.id}>
                         {date(o.createdAt)}
                       </td>
                     </tr>
@@ -238,29 +264,31 @@ export default function Orders() {
                   ))}
                 </select>
               </label>
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label="Previous page"
-                data-testid="previous-page"
-                disabled={page <= 1}
-                onClick={() => patch({ page: String(page - 1) })}
-              >
-                <ChevronLeft />
-              </Button>
-              <span data-testid="page-info">
-                Page {page} of {Math.max(1, totalPages)}
-              </span>
-              <Button
-                size="icon"
-                variant="outline"
-                aria-label="Next page"
-                data-testid="next-page"
-                disabled={page >= totalPages}
-                onClick={() => patch({ page: String(page + 1) })}
-              >
-                <ChevronRight />
-              </Button>
+              <div className="pager">
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label="Previous page"
+                  data-testid="previous-page"
+                  disabled={page <= 1}
+                  onClick={() => patch({ page: String(page - 1) })}
+                >
+                  <ChevronLeft />
+                </Button>
+                <span data-testid="page-info">
+                  Page {page} of {Math.max(1, totalPages)}
+                </span>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  aria-label="Next page"
+                  data-testid="next-page"
+                  disabled={page >= totalPages}
+                  onClick={() => patch({ page: String(page + 1) })}
+                >
+                  <ChevronRight />
+                </Button>
+              </div>
             </footer>
           </>
         )}

@@ -36,9 +36,9 @@ export function Notice({ error }: { error: string }) {
 }
 export function Brand() {
   return (
-    <div className="flex items-center gap-3 text-xl font-bold tracking-tight">
-      <svg className="size-10" viewBox="0 0 40 40" aria-hidden>
-        <rect width="40" height="40" rx="11" fill="#2365ef" />
+    <div className="flex items-center gap-3 text-xl font-semibold">
+      <svg className="size-8" viewBox="0 0 40 40" aria-hidden>
+        <rect width="40" height="40" rx="8" fill="#005f66" />
         <path
           d="M20 7 32 14v13l-12 7-12-7V14Z M8 14l12 7 12-7 M20 21v13 M14 10.5l12 7v5"
           stroke="white"

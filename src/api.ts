@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 export const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_BASE_URL ||
-    "https://delivery-backend.andrei-vlah.workers.dev/api/v1",
+    (import.meta.env.DEV
+      ? "http://127.0.0.1:8787/api/v1"
+      : "https://delivery-backend.andrei-vlah.workers.dev/api/v1"),
   timeout: 20000,
 });
 export const states = {
@@ -27,6 +29,7 @@ export interface Order {
   createdAt: string;
   updatedAt: string;
   createdBy: number;
+  createdByUsername: string;
   status: Status;
 }
 export function money(o: Order) {
