@@ -18,6 +18,8 @@ export const states = {
 export type Status = keyof typeof states;
 export interface Order {
   id: number;
+  courierId: number | null;
+  courierUsername: string | null;
   orderNumber: string;
   customerName: string;
   customerPhone: string;
@@ -57,9 +59,13 @@ export function message(e: unknown) {
   return axios.isAxiosError(e)
     ? String(
         e.response?.data?.error?.message ||
-          (e.response
-            ? "Request failed (" + e.response.status + ")."
-            : "Unable to reach the server. Please try again."),
+          (e.response?.status === 403
+            ? "You do not have access to this resource."
+            : e.response?.status === 404
+              ? "Resource not found."
+              : e.response
+                ? "Request failed (" + e.response.status + ")."
+                : "Unable to reach the server. Please try again."),
       )
     : "Something went wrong. Please try again.";
 }
@@ -83,4 +89,16 @@ export function useFetch<T>(url: string) {
     ...(result?.key === key ? result : {}),
     retry: () => reload((v) => v + 1),
   };
+}
+
+export const roles = ["ADMIN", "MANAGER", "COURIER", "VIEWER"] as const;
+export type User = {
+  id: number;
+  username: string;
+  role: (typeof roles)[number];
+  fullName: string;
+  isActive: boolean;
+};
+export function canManage(role: User["role"]) {
+  return role === "ADMIN" || role === "MANAGER";
 }

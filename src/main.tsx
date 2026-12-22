@@ -1,4 +1,9 @@
-﻿import { createRoot } from "react-dom/client";
+import Users from "./Users";
+import Reports from "./Reports";
+import { canManage, useFetch, type User } from "./api";
+import { Feedback } from "./common";
+import { UsersRound, FileSpreadsheet } from "lucide-react";
+import { createRoot } from "react-dom/client";
 import { useState, useEffect, type FormEvent } from "react";
 import {
   BrowserRouter,
@@ -46,8 +51,8 @@ function Login({
       username = String(form.get("username")).trim(),
       password = String(form.get("password"));
     if (!username || !password) return set("Enter your username and password.");
-    if (password.length > 72)
-      return set("Password must be 72 characters or fewer.");
+    if (new TextEncoder().encode(password).length > 72)
+      return set("Password must be 72 UTF-8 bytes or fewer.");
     wait(true);
     set("");
     try {
@@ -164,7 +169,11 @@ function App() {
       Math.max(0, session.expires - Date.now()),
     );
     const id = api.interceptors.response.use(undefined, (e) => {
-      if (e.response?.status === 401) change(null, true);
+      if (
+        e.response?.status === 401 &&
+        api.defaults.headers.common.Authorization === "Bearer " + session.token
+      )
+        change(null, true);
       return Promise.reject(e);
     });
     return () => {
@@ -182,6 +191,21 @@ function App() {
         state={{ from: loc.pathname + loc.search }}
       />
     );
+  return <Workspace logout={() => change(null)} />;
+}
+function Workspace({ logout }: { logout: () => void }) {
+  const loc = useLocation();
+  const { data: user, error, retry } = useFetch<User>("/auth/me");
+  if (!user)
+    return (
+      <main className="workspace">
+        <Feedback error={error} retry={retry} />
+        <Button onClick={logout}>Log out</Button>
+      </main>
+    );
+  const manage = canManage(user.role),
+    admin = user.role === "ADMIN";
+  const denied = <Notice error="You do not have access to this page." />;
   return (
     <div className="shell">
       <aside>
@@ -199,20 +223,35 @@ function App() {
               <ClipboardList />
               Orders
             </NavLink>
-            <NavLink data-testid="nav-create" to="/orders/new">
-              <CirclePlus />
-              Create order
-            </NavLink>
+            {manage && (
+              <>
+                <NavLink data-testid="nav-create" to="/orders/new">
+                  <CirclePlus />
+                  Create order
+                </NavLink>
+                <NavLink to="/reports">
+                  <FileSpreadsheet />
+                  Reports
+                </NavLink>
+              </>
+            )}
+            {admin && (
+              <NavLink to="/users">
+                <UsersRound />
+                Users
+              </NavLink>
+            )}
           </nav>
           <div className="account">
             <span data-testid="signed-in-user" className="truncate">
-              {session.username}
+              {user.username}
+              <small className="block">{user.role}</small>
             </span>
             <button
               aria-label="Log out"
               title="Log out"
               data-testid="logout"
-              onClick={() => change(null)}
+              onClick={logout}
             >
               <LogOut />
             </button>
@@ -221,9 +260,20 @@ function App() {
       </aside>
       <main className="workspace">
         <Routes>
-          <Route path="/orders" element={<Orders />} />
-          <Route path="/orders/new" element={<Create />} />
-          <Route path="/orders/:id" element={<Details key={loc.pathname} />} />
+          <Route path="/orders" element={<Orders manage={manage} />} />
+          <Route path="/orders/new" element={manage ? <Create /> : denied} />
+          <Route
+            path="/users"
+            element={admin ? <Users me={user} refresh={retry} /> : denied}
+          />
+          <Route
+            path="/reports"
+            element={manage ? <Reports user={user} /> : denied}
+          />
+          <Route
+            path="/orders/:id"
+            element={<Details user={user} key={loc.pathname} />}
+          />
           <Route
             path="*"
             element={
@@ -231,7 +281,7 @@ function App() {
                 replace
                 to={
                   loc.pathname === "/login" &&
-                  loc.state?.from?.startsWith("/orders")
+                  /^\/(orders|users|reports)\b/.test(loc.state?.from)
                     ? loc.state.from
                     : "/orders"
                 }

@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   Plus,
   SlidersHorizontal,
@@ -30,7 +30,9 @@ const fields = {
   dateTo: "To (UTC)",
 };
 const kebab = (s: string) => s.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase());
-export default function Orders() {
+export default function Orders({ manage }: { manage: boolean }) {
+  const location = useLocation();
+  const [dismissed, dismiss] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const [expanded, expand] = useState(false);
   const [params, set] = useSearchParams(),
@@ -81,13 +83,23 @@ export default function Orders() {
     <>
       <header className="flex justify-between items-center mb-4">
         <h1>Orders</h1>
-        <Button asChild>
-          <Link data-testid="create-order" to="/orders/new">
-            <Plus />
-            Create order
-          </Link>
-        </Button>
+        {manage && (
+          <Button asChild>
+            <Link data-testid="create-order" to="/orders/new">
+              <Plus />
+              Create order
+            </Link>
+          </Button>
+        )}
       </header>
+      {location.state?.deleted && !dismissed && (
+        <div className="success" role="status">
+          Order deleted.
+          <button aria-label="Dismiss" onClick={() => dismiss(true)}>
+            x
+          </button>
+        </div>
+      )}
       <Button
         variant="outline"
         ref={toggle}
@@ -97,8 +109,9 @@ export default function Orders() {
         onClick={() => expand(!expanded)}
       >
         <SlidersHorizontal /> Filters{" "}
-        {Object.keys({ ...fields, status: "" }).filter((k) => params.has(k))
-          .length || ""}
+        {Object.keys({ ...fields, courierId: "", status: "" }).filter((k) =>
+          params.has(k),
+        ).length || ""}
       </Button>
       <form
         id="filters"
@@ -139,6 +152,16 @@ export default function Orders() {
             ))}
           </select>
         </label>
+        <label>
+          Courier ID
+          <input
+            name="courierId"
+            type="number"
+            min="1"
+            placeholder="All couriers"
+            defaultValue={params.get("courierId") || ""}
+          />
+        </label>
         <div className="filter-actions">
           <Notice error={error} />
           <div className="flex gap-2 justify-end">
@@ -167,7 +190,7 @@ export default function Orders() {
           <Feedback error={failure} retry={retry} />
         ) : (
           <>
-            <div className="manifest">
+            <div className="manifest overflow-x-auto">
               <table role="table" aria-label="Orders">
                 <thead role="rowgroup">
                   <tr role="row">
@@ -203,6 +226,7 @@ export default function Orders() {
                         </th>
                       );
                     })}
+                    <th>Courier</th>
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
@@ -232,6 +256,11 @@ export default function Orders() {
                       </td>
                       <td role="cell" data-testid={"created-" + o.id}>
                         {date(o.createdAt)}
+                      </td>
+                      <td>
+                        {o.courierId
+                          ? o.courierUsername + " #" + o.courierId
+                          : "Unassigned"}
                       </td>
                     </tr>
                   ))}

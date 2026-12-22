@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState, type FormEvent } from "react";
+import { canManage, type User } from "./api";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useLocation, useParams } from "react-router-dom";
 import { ArrowLeft, Check } from "lucide-react";
 import {
@@ -241,7 +242,8 @@ function Progress({ status }: { status: Status }) {
         Delivery cancelled
       </p>
     );
-  const current = status === "DELIVERED" ? stages.length : stages.indexOf(status);
+  const current =
+    status === "DELIVERED" ? stages.length : stages.indexOf(status);
   return (
     <ol
       className="progress"
@@ -273,7 +275,9 @@ function Progress({ status }: { status: Status }) {
     </ol>
   );
 }
-export function Details() {
+export function Details({ user }: { user: User }) {
+  const manage = canManage(user.role),
+    admin = user.role === "ADMIN";
   const { id } = useParams(),
     loc = useLocation(),
     navigate = useNavigate();
@@ -311,6 +315,39 @@ export function Details() {
       retry();
     } finally {
       dialog.current?.close();
+      wait(false);
+    }
+  }
+
+  async function modify(order: Order, courierId?: number | null) {
+    if (busy) return;
+    if (
+      courierId === undefined
+        ? !confirm("Permanently delete " + order.orderNumber + "?")
+        : order.courierId &&
+          !confirm(
+            "Change the current courier assignment for " +
+              order.orderNumber +
+              "?",
+          )
+    )
+      return;
+    wait(true);
+    set("");
+    notify("");
+    try {
+      if (courierId === undefined) {
+        await api.delete(url);
+        navigate("/orders", { replace: true, state: { deleted: true } });
+      } else {
+        await api.patch(url + "/assign", { courierId });
+        notify("Courier assignment updated.");
+        retry();
+      }
+    } catch (e) {
+      set(message(e));
+      retry();
+    } finally {
       wait(false);
     }
   }
@@ -372,19 +409,61 @@ export function Details() {
               </section>
             ))}
           </div>
-          {advance && (
+          <section className="panel p-4 grid gap-3">
+            <h2>Courier</h2>
+            <p>
+              {o.courierId
+                ? o.courierUsername + " #" + o.courierId
+                : "Unassigned"}
+            </p>
+            {manage &&
+              (o.status === "CREATED" ||
+                o.status === "CONFIRMED" ||
+                (o.status === "IN_DELIVERY" && !o.courierId)) && (
+                <Assignment
+                  order={o}
+                  busy={busy}
+                  save={(id) => modify(o, id)}
+                />
+              )}
+          </section>
+          {admin && (
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => modify(o)}
+            >
+              Delete order
+            </Button>
+          )}
+          {advance && (manage || user.role === "COURIER") && (
             <div className="flex gap-3 flex-wrap">
-              <Button data-testid="advance-status" onClick={() => ask(advance)}>
-                {actions[advance]}
-              </Button>
-              <Button
-                variant="outline"
-                className="text-red-700"
-                data-testid="cancel-order"
-                onClick={() => ask("CANCELLED")}
-              >
-                Cancel order
-              </Button>
+              {(advance === "CONFIRMED"
+                ? manage
+                : (admin ||
+                    (user.role === "COURIER" && user.id === o.courierId)) &&
+                  !!o.courierId) && (
+                <Button
+                  disabled={busy}
+                  data-testid="advance-status"
+                  onClick={() => ask(advance)}
+                >
+                  {actions[advance]}
+                </Button>
+              )}{" "}
+              {manage && (
+                <>
+                  <Button
+                    variant="outline"
+                    className="text-red-700"
+                    disabled={busy}
+                    data-testid="cancel-order"
+                    onClick={() => ask("CANCELLED")}
+                  >
+                    Cancel order
+                  </Button>
+                </>
+              )}
             </div>
           )}
           <dialog
@@ -428,6 +507,74 @@ export function Details() {
             </div>
           </dialog>
         </>
+      )}
+    </div>
+  );
+}
+
+function Assignment({
+  order,
+  busy,
+  save,
+}: {
+  order: Order;
+  busy: boolean;
+  save: (id: number | null) => void;
+}) {
+  const [page, setPage] = useState(1);
+  const { data, error, retry } = useFetch<{
+    data: Pick<User, "id" | "username" | "fullName">[];
+    pagination: { totalPages: number };
+  }>(
+    "/users?role=COURIER&isActive=true&limit=100&sortBy=username&sortOrder=asc&page=" +
+      page,
+  );
+  const options = data?.data.filter((u) => u.id !== order.courierId);
+  return (
+    <div className="flex flex-wrap items-end gap-2">
+      {!data ? (
+        <Feedback error={error} retry={retry} />
+      ) : (
+        <>
+          {options?.length ? (
+            <form
+              key={page}
+              className="flex flex-wrap items-end gap-2 min-w-0"
+              onSubmit={(e) => {
+                e.preventDefault();
+                save(Number(new FormData(e.currentTarget).get("id")));
+              }}
+            >
+              <label className="min-w-0">
+                Active couriers
+                <select required name="id" defaultValue="">
+                  <option value="">Choose courier</option>
+                  {options.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.username} #{u.id} ({u.fullName})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button disabled={busy}>
+                {order.courierId ? "Reassign" : "Assign"}
+              </Button>
+            </form>
+          ) : (
+            <p>No available couriers on this page.</p>
+          )}
+          {page > 1 && (
+            <Button onClick={() => setPage(page - 1)}>Previous</Button>
+          )}
+          {page < data.pagination.totalPages && (
+            <Button onClick={() => setPage(page + 1)}>Next</Button>
+          )}
+        </>
+      )}
+      {order.courierId && (
+        <Button disabled={busy} variant="outline" onClick={() => save(null)}>
+          Unassign
+        </Button>
       )}
     </div>
   );

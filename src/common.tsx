@@ -23,7 +23,7 @@ export function Feedback({
     </div>
   ) : (
     <p role="status" className="p-8 text-center" data-testid="loading">
-      Loading orders…
+      Loading…
     </p>
   );
 }
